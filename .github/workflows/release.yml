@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
   packages: write
+  # Reads the coverage baseline of the previous successful Release run.
+  actions: read
 
 concurrency:
   group: quesshi-release
@@ -26,8 +28,37 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.14.0
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - name: Test with coverage
+        run: bun run test --coverage --coverage-reporter=lcov
+      - run: bun run typecheck
+      - name: Fetch the previous coverage baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/quality/fetch-baseline.ts --workflow Release --branch main --out coverage-baseline
+      # The gate runs before anything is published: a failing check stops the release here.
+      - name: Quality
+        run: |
+          args=(--base "${{ github.event.before }}" --lcov coverage/lcov.info --baseline-out quality-baseline/coverage-baseline.json)
+          if [ -f coverage-baseline/coverage-baseline.json ]; then args+=(--baseline coverage-baseline/coverage-baseline.json); fi
+          bun run quality "${args[@]}"
+      - name: Upload the quality report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-report
+          path: quality-report.json
+          if-no-files-found: warn
+      # Only a successful run's baseline is ever read back, so a later failure in this run leaves it unused.
+      - name: Publish the coverage baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-baseline
+          path: quality-baseline/coverage-baseline.json
+          if-no-files-found: error
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
       - uses: actions/upload-artifact@v4

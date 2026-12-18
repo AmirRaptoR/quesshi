@@ -5,6 +5,8 @@ on:
 
 permissions:
   contents: read
+  # Reads main's coverage baseline from the latest successful Release run.
+  actions: read
 
 jobs:
   check:
@@ -12,12 +14,35 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.14.0
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - name: Test with coverage
+        run: bun run test --coverage --coverage-reporter=lcov
+      - run: bun run typecheck
       - run: bun run build
+      - name: Fetch main's coverage baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/quality/fetch-baseline.ts --workflow Release --branch main --out coverage-baseline
+      - name: Quality
+        run: |
+          args=(--base "${{ github.event.pull_request.base.sha }}" --lcov coverage/lcov.info)
+          if [ -f coverage-baseline/coverage-baseline.json ]; then args+=(--baseline coverage-baseline/coverage-baseline.json); fi
+          bun run quality "${args[@]}"
+      - name: Upload the quality report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-report
+          path: quality-report.json
+          if-no-files-found: warn
 
   e2e:
     runs-on: ubuntu-latest

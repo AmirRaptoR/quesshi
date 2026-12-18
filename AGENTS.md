@@ -12,14 +12,21 @@ model and [docs/operations.md](docs/operations.md) for running it.
 
 | Purpose | Command |
 | --- | --- |
-| Tests and typecheck (what CI runs) | `bun run check` |
+| Tests and typecheck | `bun run check` |
+| Tests with coverage, then the quality gate (what CI runs) | `bun run test --coverage --coverage-reporter=lcov && bun run quality` |
 | One test file | `bun test server/core/rooms.test.ts` |
 | Browser tests (first `bunx playwright install chromium`) | `bun run e2e` (one spec: `bun run e2e e2e/phone.spec.ts`) |
 | Build the client | `bun run build` |
 | Run locally | `QUESSHI_SECRET=dev bun run dev` |
 | Live load test | `bun scripts/bench-live.ts [players] [games] [questions]` |
 
-`bun run check` must pass before you push.
+`bun run check` must pass before you push. Then commit and run the quality gate: it measures the
+committed change against `origin/main` (`--base <revision>` for another base) and writes
+`quality-report.json`. A changed function stays within the limits in `scripts/quality/limits.json`
+(one already over a limit on main may not get worse), at least that share of the changed executable
+lines is covered and total coverage does not drop below main's, the import rules below hold, and no
+change adds a lint, type or coverage suppression or narrows a tool's scope. Fix what it reports;
+never raise a limit or add a suppression to pass it. It needs `uv` on the `PATH` for Lizard.
 
 ## Layout
 
