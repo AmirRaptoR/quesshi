@@ -16,6 +16,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
+      - run: pip install -r scripts/quality/requirements.txt
       - run: bun run check
       - run: bun run build
 
