@@ -103,7 +103,11 @@ describe("CI check job: quality command", () => {
     const perms = { ...wf.permissions, ...wf.jobs.check.permissions };
     expect(perms.actions).toBe("read");
     expect(perms.contents).toBe("read");
-    expect(JSON.stringify(wf)).not.toMatch(/: write/);
+    const allPerms = [wf.permissions, ...Object.values<any>(wf.jobs).map((j) => j.permissions)].filter(Boolean);
+    for (const p of allPerms) {
+      if (typeof p === "string") expect(p).not.toMatch(/write/);
+      else for (const v of Object.values(p)) expect(v).not.toMatch(/write/);
+    }
     const helper = steps.find((s) => runOf(s).includes("scripts/ci/baseline.ts"));
     expect(helper.env.GITHUB_TOKEN).toBe("${{ secrets.GITHUB_TOKEN }}");
   });
