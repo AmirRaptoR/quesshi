@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   packages: write
+  actions: read
 
 concurrency:
   group: quesshi-release
@@ -27,7 +28,29 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - run: pip install -r scripts/quality/requirements.txt
+      - run: bun test ./server ./client ./features ./tests ./scripts --coverage --coverage-reporter=lcov
+      - run: bun run typecheck
+      - name: Find the previous coverage baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/release/coverage-baseline.ts fetch --repo "$GITHUB_REPOSITORY" --current-run "$GITHUB_RUN_ID" --out coverage-baseline-previous.json
+      - name: Quality gate
+        env:
+          BASE_REVISION: ${{ github.event.before }}
+        run: |
+          args=(--base "$BASE_REVISION" --lcov coverage/lcov.info)
+          if [ -f coverage-baseline-previous.json ]; then
+            base_total=$(bun scripts/release/coverage-baseline.ts percent --baseline coverage-baseline-previous.json)
+            args+=(--base-total "$base_total")
+          fi
+          bun run quality "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-report
+          path: quality-report.json
+          if-no-files-found: ignore
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
       - uses: actions/upload-artifact@v4
@@ -82,3 +105,11 @@ jobs:
           chmod 600 "$HOME/.ssh/deploy" "$HOME/.ssh/known_hosts"
           ssh -i "$HOME/.ssh/deploy" -o BatchMode=yes -o AddressFamily=inet -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' -- "$QUESSHI_VERSION" < scripts/deploy.sh
+
+      - name: Write the coverage baseline
+        run: bun scripts/release/coverage-baseline.ts write --lcov coverage/lcov.info --out coverage-baseline.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-baseline
+          path: coverage-baseline.json
+          if-no-files-found: error

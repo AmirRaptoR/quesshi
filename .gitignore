@@ -16,3 +16,4 @@ test-results/
 playwright-report/
 quality-report.json
 coverage/
+coverage-baseline*.json

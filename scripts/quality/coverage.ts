@@ -31,7 +31,7 @@ type FileCoverage = { hits: Map<number, number> };
 
 const normalizePath = (path: string): string => path.replace(/^\.\//, "");
 
-function parseLcov(lcov: string): { files: Map<string, FileCoverage>; lf: number; lh: number } {
+export function parseLcov(lcov: string): { files: Map<string, FileCoverage>; lf: number; lh: number } {
   const files = new Map<string, FileCoverage>();
   let current: FileCoverage | undefined;
   let lf = 0;
