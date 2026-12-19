@@ -8,6 +8,7 @@
     "test": "bun test ./server ./client ./features ./tests ./scripts",
     "typecheck": "tsc --noEmit",
     "check": "bun run test && tsc --noEmit",
+    "quality": "bun scripts/quality/main.ts",
     "e2e": "bun scripts/e2e.ts",
     "build": "bun scripts/build-client.ts",
     "dev:client": "bun scripts/build-client.ts --watch"
