@@ -228,6 +228,14 @@ describe("lint exclusions in configuration", () => {
     expect(entry.violations[0]!.message).toContain("lint exclusion");
   });
 
+  test.each([
+    ["globalIgnores", 'import { globalIgnores } from "eslint/config";\nexport default [globalIgnores(["client/**"])];\n', "client/**"],
+    ["a glob containing a bracket", 'export default [{ ignores: ["src/[a]/**", "later/**"] }];\n', "later/**"],
+  ])("AC-5.1 reports %s", async (_name, config, expected) => {
+    const entry = await run(repo({}, { "eslint.config.js": config }));
+    expect(entry.violations.map((v) => v.line)).toContain(expected);
+  });
+
   test("AC-5.2a reports a new .eslintignore line", async () => {
     const entry = await run(repo({ ".eslintignore": "dist/\n" }, { ".eslintignore": "dist/\nserver/\n" }));
     expect(entry.violations.map((v) => [v.file, v.line])).toEqual([[".eslintignore", "server/"]]);

@@ -119,8 +119,24 @@ function bunfigPatterns(text: string | null): Patterns {
 function eslintConfigPatterns(text: string | null): string[] {
   if (text === null) return [];
   const found: string[] = [];
-  for (const block of text.matchAll(/\bignores\s*:\s*\[([^\]]*)\]/g)) {
-    for (const literal of (block[1] ?? "").matchAll(/(["'`])((?:\\.|(?!\1).)*)\1/g)) found.push(literal[2] ?? "");
+  // Both the `ignores: [...]` property and ESLint 9's `globalIgnores([...])` call widen what lint skips.
+  for (const start of text.matchAll(/\bignores\s*:\s*\[|\bglobalIgnores\s*\(\s*\[/g)) {
+    let index = (start.index ?? 0) + start[0].length;
+    // Quoted globs may contain `]`, so the closing bracket is only looked for outside string literals.
+    while (index < text.length && text[index] !== "]") {
+      const quote = text[index];
+      if (quote === '"' || quote === "'" || quote === "`") {
+        let value = "";
+        index++;
+        while (index < text.length && text[index] !== quote) {
+          if (text[index] === "\\") index++;
+          value += text[index] ?? "";
+          index++;
+        }
+        found.push(value);
+      }
+      index++;
+    }
   }
   return found;
 }
