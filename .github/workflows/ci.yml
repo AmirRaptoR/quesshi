@@ -10,15 +10,41 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
       - run: pip install -r scripts/quality/requirements.txt
-      - run: bun run check
+      - run: bun run test --coverage --coverage-reporter=lcov
+      - run: bun run typecheck
       - run: bun run build
+      - id: baseline
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          total=$(bun scripts/ci/baseline.ts)
+          echo "total=$total" >> "$GITHUB_OUTPUT"
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_TOTAL: ${{ steps.baseline.outputs.total }}
+        run: |
+          set -euo pipefail
+          args=(--base "$BASE_SHA" --lcov coverage/lcov.info)
+          if [ -n "$BASE_TOTAL" ]; then args+=(--base-total "$BASE_TOTAL"); fi
+          bun run quality "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-report
+          path: quality-report.json
 
   e2e:
     runs-on: ubuntu-latest
