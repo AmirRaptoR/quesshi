@@ -56,7 +56,7 @@ async function runHelper(fake: Fake) {
     fetch(req): Response {
       const url = new URL(req.url);
       log.push({ path: url.pathname + url.search, auth: req.headers.get("authorization") });
-      const base: string = `http://localhost:${server.port}`;
+      const base: string = `http://127.0.0.1:${server.port}`;
       if (url.pathname.endsWith("/workflows/release.yml/runs")) {
         return fake.runsStatus ? new Response("x", { status: fake.runsStatus }) : Response.json(fake.runs);
       }
@@ -71,7 +71,7 @@ async function runHelper(fake: Fake) {
     },
   });
   servers.push(server);
-  const env = { GITHUB_API_URL: `http://localhost:${server.port}`, GITHUB_REPOSITORY: "AmirRaptoR/quesshi", GITHUB_TOKEN: "test-token" };
+  const env = { GITHUB_API_URL: `http://127.0.0.1:${server.port}`, GITHUB_REPOSITORY: "AmirRaptoR/quesshi", GITHUB_TOKEN: "test-token" };
   const { code, stdout, stderr } = await runBaseline(env);
   return { code, stdout, stderr, log };
 }
