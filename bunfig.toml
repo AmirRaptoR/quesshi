@@ -1,0 +1,3 @@
+[test]
+# Bun skips test files by default; the quality command counts them as changed lines
+coverageSkipTestFiles = false
