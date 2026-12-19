@@ -70,24 +70,17 @@ async function lineOf(root: string, file: string, specifier: string): Promise<nu
 
 /** Reports imports that cross the layer boundaries, using the real dependency graph of server/, client/ and features/. */
 export async function checkArchitecture(root: string): Promise<ArchitectureEntry> {
-  const previous = process.cwd();
-  let result;
-  try {
-    process.chdir(root);
-    result = await cruise(
-      ["server", "client", "features"].filter((dir) => existsSync(path.join(root, dir))),
-      {
-        baseDir: root,
-        includeOnly: PRODUCTION,
-        exclude: { path: TESTS },
-        tsPreCompilationDeps: true,
-        validate: true,
-        ruleSet: { forbidden: RULES },
-      },
-    );
-  } finally {
-    process.chdir(previous);
-  }
+  const result = await cruise(
+    ["server", "client", "features"].filter((dir) => existsSync(path.join(root, dir))),
+    {
+      baseDir: root,
+      includeOnly: PRODUCTION,
+      exclude: { path: TESTS },
+      tsPreCompilationDeps: true,
+      validate: true,
+      ruleSet: { forbidden: RULES },
+    },
+  );
   const output = result.output;
   if (typeof output === "string") return failed("The dependency graph could not be read.");
   const analysed = output.modules.filter((module) => /\.tsx?$/.test(module.source) && !module.couldNotResolve).length;
