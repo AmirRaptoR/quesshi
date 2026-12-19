@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import limitsFile from "./limits.json";
 
 export type ComplexityMetric = "cyclomatic complexity" | "lines of code" | "parameters";
 
@@ -10,8 +11,8 @@ export interface ComplexityLimits {
   params: number;
 }
 
-/** Initial limits; callers may override them. */
-export const DEFAULT_COMPLEXITY_LIMITS: ComplexityLimits = { ccn: 15, nloc: 80, params: 6 };
+/** The limits of scripts/quality/limits.json; callers may override them. */
+export const DEFAULT_COMPLEXITY_LIMITS: ComplexityLimits = limitsFile.complexity;
 
 export interface FunctionMetrics {
   name: string;

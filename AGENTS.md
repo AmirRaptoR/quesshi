@@ -14,12 +14,15 @@ model and [docs/operations.md](docs/operations.md) for running it.
 | --- | --- |
 | Tests and typecheck (what CI runs) | `bun run check` |
 | One test file | `bun test server/core/rooms.test.ts` |
+| Quality checks (complexity, coverage, architecture, suppressions) | `bun run quality [--base origin/main] [--lcov coverage/lcov.info] [--base-total <percent>]` |
 | Browser tests (first `bunx playwright install chromium`) | `bun run e2e` (one spec: `bun run e2e e2e/phone.spec.ts`) |
 | Build the client | `bun run build` |
 | Run locally | `QUESSHI_SECRET=dev bun run dev` |
 | Live load test | `bun scripts/bench-live.ts [players] [games] [questions]` |
 
 `bun run check` must pass before you push.
+
+`bun run quality` must also be run before you push. It does not run the tests: first produce the LCOV report with `bun test --coverage --coverage-reporter=lcov` (writes `coverage/lcov.info`), then run it with a base revision (`--base`, default `origin/main`). It writes `quality-report.json` in the repository root and exits nonzero when any check fails. Its limits live in `scripts/quality/limits.json`; it needs `lizard` (`pip install -r scripts/quality/requirements.txt`).
 
 ## Layout
 
