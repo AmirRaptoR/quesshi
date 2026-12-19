@@ -87,11 +87,15 @@ describe("report writing", () => {
   test("AC-1.1 writes quality-report.json at the repo root, replacing an old one", () => {
     const { repo, base } = cleanRepo();
     write(repo, { "quality-report.json": STALE });
+    const checkoutReport = path.join(import.meta.dir, "..", "..", "quality-report.json");
+    const before = existsSync(checkoutReport) ? readFileSync(checkoutReport, "utf8") : null;
     const r = run(repo, ["--base", base, "--lcov", "coverage/lcov.info"]);
     expect(r.code).toBe(0);
     expect(r.report).toBeDefined();
     expect(r.report.stale).toBeUndefined();
-    expect(existsSync(path.join(import.meta.dir, "..", "..", "quality-report.json"))).toBe(false);
+    // The run must not touch the checkout's own report (which may exist from an earlier `bun run quality`).
+    const after = existsSync(checkoutReport) ? readFileSync(checkoutReport, "utf8") : null;
+    expect(after).toBe(before);
   });
 
   test("AC-1.2 a failing run still writes the report", () => {
