@@ -26,6 +26,9 @@ const qualityIdx = steps.findIndex(isQuality);
 const testIdx = steps.indexOf(testSteps[0]);
 const quality = steps[qualityIdx];
 
+// The e2e and image jobs as they are on main; this item must not change them.
+const UNCHANGED_JOBS = {"e2e": {"runs-on": "ubuntu-latest", "timeout-minutes": 20, "steps": [{"uses": "actions/checkout@v4"}, {"uses": "oven-sh/setup-bun@v2", "with": {"bun-version": "1.4.2"}}, {"run": "bun install --frozen-lockfile"}, {"run": "bunx playwright install --with-deps chromium"}, {"run": "bun run e2e"}, {"uses": "actions/upload-artifact@v4", "if": "failure()", "with": {"name": "e2e-traces-and-screenshots", "path": "test-results/\nplaywright-report/\n", "if-no-files-found": "ignore"}}]}, "image": {"runs-on": "ubuntu-latest", "timeout-minutes": 15, "steps": [{"uses": "actions/checkout@v4"}, {"uses": "docker/build-push-action@v6", "with": {"context": ".", "push": false}}]}};
+
 describe("CI check job: test and build", () => {
   test("AC-1.1 runs the whole suite once, writing LCOV", () => {
     expect(testSteps).toHaveLength(1);
@@ -50,9 +53,7 @@ describe("CI check job: test and build", () => {
     expect(Object.keys(wf.jobs)).toEqual(["check", "e2e", "image"]);
     expect(wf.jobs.check["runs-on"]).toBe("ubuntu-latest");
     expect(steps.find((s) => s.uses?.startsWith("oven-sh/setup-bun"))?.with["bun-version"]).toBe("1.4.2");
-    const e2e = wf.jobs.e2e.steps.find((s: any) => s.uses?.startsWith("actions/upload-artifact"));
-    expect(e2e.if).toBe("failure()");
-    expect(e2e.with.name).toBe("e2e-traces-and-screenshots");
+    expect({ e2e: wf.jobs.e2e, image: wf.jobs.image }).toEqual(UNCHANGED_JOBS);
   });
 });
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import path from "node:path";
 import { deflateRawSync, crc32 } from "node:zlib";
+import { runBaseline } from "./baseline";
 
 const HELPER = path.join(import.meta.dir, "baseline.ts");
 const servers: { stop(force?: boolean): void }[] = [];
@@ -70,12 +71,8 @@ async function runHelper(fake: Fake) {
     },
   });
   servers.push(server);
-  const p = Bun.spawn(["bun", HELPER], {
-    env: { PATH: process.env.PATH!, GITHUB_API_URL: `http://localhost:${server.port}`, GITHUB_REPOSITORY: "AmirRaptoR/quesshi", GITHUB_TOKEN: "test-token" },
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const [stdout, stderr, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  const env = { GITHUB_API_URL: `http://localhost:${server.port}`, GITHUB_REPOSITORY: "AmirRaptoR/quesshi", GITHUB_TOKEN: "test-token" };
+  const { code, stdout, stderr } = await runBaseline(env);
   return { code, stdout, stderr, log };
 }
 
@@ -83,6 +80,18 @@ const oneRun = { workflow_runs: [{ id: 200 }] };
 const withBaseline = (json: string): Fake => ({ runs: oneRun, artifacts: { 200: { artifacts: [{ name: "coverage-baseline" }] } }, download: zip("baseline.json", json) });
 
 describe("baseline helper", () => {
+  test("AC-4.6 the command line exits nonzero with nothing on stdout, so a $(...) capture fails the step", async () => {
+    const p = Bun.spawn(["bun", HELPER], {
+      env: { PATH: process.env.PATH!, GITHUB_API_URL: "http://localhost:1", GITHUB_REPOSITORY: "AmirRaptoR/quesshi", GITHUB_TOKEN: "t" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+    expect(code).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("baseline error: runs list: request failed");
+  });
+
   test("AC-4.1 prints the percent of the latest successful Release run's baseline", async () => {
     const r = await runHelper({
       runs: { workflow_runs: [{ id: 200 }, { id: 100 }] },

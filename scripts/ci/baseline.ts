@@ -3,14 +3,13 @@
 // Env: GITHUB_API_URL (default https://api.github.com), GITHUB_REPOSITORY, GITHUB_TOKEN.
 import { inflateRawSync } from "node:zlib";
 
-const api = (process.env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/$/, "");
-const repo = process.env.GITHUB_REPOSITORY;
-const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+type Env = Record<string, string | undefined>;
+
 const ARTIFACT = "coverage-baseline";
 
 class BaselineError extends Error {}
 
-async function get(stage: string, url: string): Promise<Response> {
+async function get(token: string | undefined, stage: string, url: string): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, redirect: "follow" });
@@ -62,23 +61,35 @@ function percent(text: string): number {
   return (coveredLines / executableLines) * 100;
 }
 
-async function main(): Promise<string> {
+async function baseline(env: Env): Promise<string> {
+  const api = (env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/$/, "");
+  const repo = env.GITHUB_REPOSITORY;
+  const token = env.GITHUB_TOKEN ?? env.GH_TOKEN;
   if (!repo) throw new BaselineError("GITHUB_REPOSITORY is not set");
   const base = `${api}/repos/${repo}/actions`;
-  const runs = (await (await get("runs list", `${base}/workflows/release.yml/runs?branch=main&status=success&per_page=1`)).json()) as { workflow_runs?: { id: number }[] };
+  const runs = (await (await get(token, "runs list", `${base}/workflows/release.yml/runs?branch=main&status=success&per_page=1`)).json()) as { workflow_runs?: { id: number }[] };
   const latest = runs.workflow_runs?.[0];
   if (!latest) return "";
-  const list = (await (await get("artifacts list", `${base}/runs/${latest.id}/artifacts`)).json()) as { artifacts?: { name: string; archive_download_url: string }[] };
+  const list = (await (await get(token, "artifacts list", `${base}/runs/${latest.id}/artifacts`)).json()) as { artifacts?: { name: string; archive_download_url: string }[] };
   const artifact = list.artifacts?.find((a) => a.name === ARTIFACT);
   if (!artifact) return "";
-  const zip = Buffer.from(await (await get("download", artifact.archive_download_url)).arrayBuffer());
+  const zip = Buffer.from(await (await get(token, "download", artifact.archive_download_url)).arrayBuffer());
   return String(percent(firstZipEntry(zip)));
 }
 
-try {
-  const out = await main();
-  if (out) process.stdout.write(`${out}\n`);
-} catch (e) {
-  console.error(`baseline error: ${(e as Error).message}`);
-  process.exit(1);
+/** Runs the helper for an environment and returns what the process should print and exit with. */
+export async function runBaseline(env: Env): Promise<{ code: number; stdout: string; stderr: string }> {
+  try {
+    const out = await baseline(env);
+    return { code: 0, stdout: out ? `${out}\n` : "", stderr: "" };
+  } catch (e) {
+    return { code: 1, stdout: "", stderr: `baseline error: ${(e as Error).message}\n` };
+  }
+}
+
+if (import.meta.main) {
+  const r = await runBaseline(process.env);
+  process.stdout.write(r.stdout);
+  process.stderr.write(r.stderr);
+  process.exit(r.code);
 }
