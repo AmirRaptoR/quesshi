@@ -90,8 +90,12 @@ function parseDiff(diff: string): ChangedLine[] {
   return changed;
 }
 
+// Bun only instruments these; docs, SQL, JSON and YAML never appear in LCOV.
+const INSTRUMENTED = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+
 // Used only for files the test run never loaded, where no DA records exist.
-function looksExecutable(text: string): boolean {
+function looksExecutable(file: string, text: string): boolean {
+  if (!INSTRUMENTED.test(file)) return false;
   const t = text.trim();
   if (t === "") return false;
   if (t.startsWith("//") || t.startsWith("/*") || t.startsWith("*")) return false;
@@ -121,7 +125,7 @@ export function checkCoverage(input: CoverageInput): CoverageEntry {
       isExec = hits !== undefined;
       isCovered = (hits ?? 0) > 0;
     } else {
-      isExec = looksExecutable(c.text);
+      isExec = looksExecutable(name, c.text);
     }
     if (!isExec) continue;
     executable++;

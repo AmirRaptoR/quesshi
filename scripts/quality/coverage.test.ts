@@ -189,7 +189,9 @@ describe("total coverage", () => {
     const l = lcov("a.ts", [], [2, 2]) + lcov("b.ts", [], [98, 78]) + lcov("c.ts", [], [0, 0]);
     const e = run("", l, 80, 80);
     expect(e.status).toBe("pass");
+    expect(e.summary).toContain("Total line coverage 80%");
     expect(e.summary).not.toMatch(/NaN|Infinity/);
+    expect(run("", l, 80, 80.5).status).toBe("fail");
   });
 
   test("AC-7.1 equal total passes", () => {
@@ -235,6 +237,15 @@ describe("missing base total", () => {
 
   test("AC-8.3 low total never fails without a base", () => {
     const e = run(addDiff("src/a.ts", code(2)), lcov("src/a.ts", hitMiss(2, 0), [100, 10]));
+    expect(e.status).toBe("pass");
+    expect(e.violations).toEqual([]);
+  });
+});
+
+describe("non-code files", () => {
+  test("lines added to files Bun never instruments are ignored", () => {
+    const diff = addDiff("docs/x.md", ["# Title", "text"]) + addDiff("db/001.sql", ["create table t (id int);"]);
+    const e = run(diff, lcov("src/other.ts", [[1, 1]]), 100);
     expect(e.status).toBe("pass");
     expect(e.violations).toEqual([]);
   });
