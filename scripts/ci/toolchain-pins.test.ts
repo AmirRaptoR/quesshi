@@ -73,10 +73,7 @@ describe("action majors", () => {
   test("AC-7.1 every uses: is the expected major tag", () => {
     const uses = ["ci.yml", "release.yml"].flatMap((f) => usesOf(workflow(f)));
     expect(uses.length).toBeGreaterThan(0);
-    for (const u of uses) {
-      const [name, tag, ...rest] = u.split("@");
-      expect(rest).toEqual([]);
-      expect(`${name}@${tag}`).toBe(`${name}@${EXPECTED[name!]}`);
-    }
+    const allowed = Object.entries(EXPECTED).map(([n, v]) => `${n}@${v}`);
+    for (const u of uses) expect(allowed).toContain(u);
   });
 });
