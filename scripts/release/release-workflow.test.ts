@@ -174,7 +174,7 @@ describe("AC-5 report upload", () => {
   test("AC-5.1 uploads quality-report.json with always()", () => {
     const i = indexOf(uploads("quality-report"));
     expect(i).toBeGreaterThan(qualityIdx());
-    expect(upload().uses).toBe("actions/upload-artifact@v4");
+    expect(upload().uses).toBe("actions/upload-artifact@v7");
     expect(upload().if).toBe("always()");
     expect(upload().with.path).toBe("quality-report.json");
     expect(steps.find(uploads("e2e-traces-and-screenshots")).if).toBe("failure()");
