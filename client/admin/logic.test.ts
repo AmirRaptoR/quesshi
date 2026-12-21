@@ -3,7 +3,7 @@ import { ApiError } from "../api";
 import { translator } from "../i18n";
 import {
   adminNext, clampPage, isEmojiIcon, isPlaceholderEmail, pageAfterResize, pagerSlots, pageCount, problemsText, readPaging,
-  readQuestionFilters, questionFilterSearch, questionsApiQuery, reportLabel, reportReasonKey, sessionOutcome, translateOr,
+  readQuestionFilters, questionFilterSearch, questionsApiQuery, reportLabel, reportReasonKey, sessionOutcome, stamp, tint, translateOr,
 } from "./logic";
 
 const en = translator("en", {
@@ -141,5 +141,17 @@ describe("a category's icon", () => {
 
   test("may have spaces around it", () => {
     expect(isEmojiIcon("  👍🏽  ")).toBe(true);
+  });
+});
+
+describe("admin display helpers", () => {
+  test("a player's tint is steady and a hue from their seed", () => {
+    expect(tint("ali")).toBe("hsl(190 55% 62%)");
+    expect(tint("bob")).toBe("hsl(157 55% 62%)");
+    expect(tint("ali")).toBe(tint("ali"));
+  });
+
+  test("a timestamp reads yyyy-MM-dd HH:mm in local time", () => {
+    expect(stamp(new Date(2026, 0, 5, 7, 3).getTime())).toBe("2026-01-05 07:03");
   });
 });

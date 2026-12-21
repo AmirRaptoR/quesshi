@@ -1,2 +1,2 @@
 # Pinned for the complexity check (scripts/quality/complexity.ts). Install: pip install -r scripts/quality/requirements.txt
-lizard==1.17.13
+lizard==1.26.2

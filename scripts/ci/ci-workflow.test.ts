@@ -27,7 +27,7 @@ const testIdx = steps.indexOf(testSteps[0]);
 const quality = steps[qualityIdx];
 
 // The e2e and image jobs as they are on main; this item must not change them.
-const UNCHANGED_JOBS = {"e2e": {"runs-on": "ubuntu-latest", "timeout-minutes": 20, "steps": [{"uses": "actions/checkout@v4"}, {"uses": "oven-sh/setup-bun@v2", "with": {"bun-version": "1.4.2"}}, {"run": "bun install --frozen-lockfile"}, {"run": "bunx playwright install --with-deps chromium"}, {"run": "bun run e2e"}, {"uses": "actions/upload-artifact@v4", "if": "failure()", "with": {"name": "e2e-traces-and-screenshots", "path": "test-results/\nplaywright-report/\n", "if-no-files-found": "ignore"}}]}, "image": {"runs-on": "ubuntu-latest", "timeout-minutes": 15, "steps": [{"uses": "actions/checkout@v4"}, {"uses": "docker/build-push-action@v6", "with": {"context": ".", "push": false}}]}};
+const UNCHANGED_JOBS = {"e2e": {"runs-on": "ubuntu-latest", "timeout-minutes": 20, "steps": [{"uses": "actions/checkout@v7"}, {"uses": "oven-sh/setup-bun@v2", "with": {"bun-version": "1.5.0"}}, {"run": "bun install --frozen-lockfile"}, {"run": "bunx playwright install --with-deps chromium"}, {"run": "bun run e2e"}, {"uses": "actions/upload-artifact@v7", "if": "failure()", "with": {"name": "e2e-traces-and-screenshots", "path": "test-results/\nplaywright-report/\n", "if-no-files-found": "ignore"}}]}, "image": {"runs-on": "ubuntu-latest", "timeout-minutes": 15, "steps": [{"uses": "actions/checkout@v7"}, {"uses": "docker/build-push-action@v7", "with": {"context": ".", "push": false}}]}};
 
 describe("CI check job: test and build", () => {
   test("AC-1.1 runs the whole suite once, writing LCOV", () => {
@@ -52,7 +52,7 @@ describe("CI check job: test and build", () => {
     expect(wf.on).toEqual({ pull_request: null });
     expect(Object.keys(wf.jobs)).toEqual(["check", "e2e", "image"]);
     expect(wf.jobs.check["runs-on"]).toBe("ubuntu-latest");
-    expect(steps.find((s) => s.uses?.startsWith("oven-sh/setup-bun"))?.with["bun-version"]).toBe("1.4.2");
+    expect(steps.find((s) => s.uses?.startsWith("oven-sh/setup-bun"))?.with["bun-version"]).toBe("1.5.0");
     expect({ e2e: wf.jobs.e2e, image: wf.jobs.image }).toEqual(UNCHANGED_JOBS);
   });
 });
@@ -125,7 +125,7 @@ describe("CI check job: report upload and failure handling", () => {
   test("AC-6.1 uploads quality-report.json with if: always() after the quality step", () => {
     expect(uploads).toHaveLength(1);
     const up = uploads[0];
-    expect(up.uses).toBe("actions/upload-artifact@v4");
+    expect(up.uses).toBe("actions/upload-artifact@v7");
     expect(up.with.name).toBe("quality-report");
     expect(up.with.path).toBe("quality-report.json");
     expect(up.if).toBe("always()");

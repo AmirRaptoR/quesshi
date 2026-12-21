@@ -21,12 +21,12 @@ jobs:
     timeout-minutes: 30
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: pip install -r scripts/quality/requirements.txt
       - run: bun test ./server ./client ./features ./tests ./scripts --coverage --coverage-reporter=lcov
@@ -45,7 +45,7 @@ jobs:
             args+=(--base-total "$base_total")
           fi
           bun run quality "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: quality-report
@@ -53,7 +53,7 @@ jobs:
           if-no-files-found: ignore
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: e2e-traces-and-screenshots
@@ -71,12 +71,12 @@ jobs:
           echo "QUESSHI_VERSION=$version" >> "$GITHUB_ENV"
           echo "Releasing $version"
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -108,7 +108,7 @@ jobs:
 
       - name: Write the coverage baseline
         run: bun scripts/release/coverage-baseline.ts write --lcov coverage/lcov.info --out coverage-baseline.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-baseline
           path: coverage-baseline.json
