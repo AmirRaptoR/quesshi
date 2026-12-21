@@ -146,8 +146,9 @@ describe("a category's icon", () => {
 
 describe("admin display helpers", () => {
   test("a player's tint is steady and a hue from their seed", () => {
+    expect(tint("ali")).toBe("hsl(190 55% 62%)");
+    expect(tint("bob")).toBe("hsl(157 55% 62%)");
     expect(tint("ali")).toBe(tint("ali"));
-    expect(tint("ali")).toMatch(/^hsl\(\d+ 55% 62%\)$/);
   });
 
   test("a timestamp reads yyyy-MM-dd HH:mm in local time", () => {

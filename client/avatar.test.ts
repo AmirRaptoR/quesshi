@@ -28,7 +28,8 @@ describe("avatars", () => {
 
 describe("tint for a seed outside the palette", () => {
   test("is a steady hue computed from the seed", () => {
+    expect(tint("someone")).toBe("hsl(243 55% 62%)");
+    expect(tint("zed")).toBe("hsl(4 55% 62%)");
     expect(tint("someone")).toBe(tint("someone"));
-    expect(tint("someone")).toMatch(/^hsl\(\d+ 55% 62%\)$/);
   });
 });

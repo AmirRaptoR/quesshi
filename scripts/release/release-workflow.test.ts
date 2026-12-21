@@ -120,6 +120,13 @@ describe("AC-2 quality command", () => {
     expect(q[q.indexOf("--lcov") + 1]).toBe("coverage/lcov.info");
   });
 
+  test("AC-2.1 the setup-bun step pins Bun 1.5.0", () => {
+    const found = steps.filter((s) => String(s.uses).startsWith("oven-sh/setup-bun@"));
+    expect(found).toHaveLength(1);
+    expect(found[0].with["bun-version"]).toBe("1.5.0");
+    expect(readFileSync(path.join(ROOT, ".github/workflows/release.yml"), "utf8")).not.toContain("1.4.2");
+  });
+
   test("AC-2.2 the pinned python requirements are installed first; new actions are version-pinned", () => {
     const pip = indexOf((s) => s.run === "pip install -r scripts/quality/requirements.txt");
     expect(pip).toBeLessThan(qualityIdx());

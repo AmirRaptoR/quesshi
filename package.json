@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "elysia": "1.4.34",
-    "nodemailer": "10.6.9",
+    "nodemailer": "10.6.10",
     "preact": "11.3.0",
     "preact-iso": "2.12.2",
     "preact-render-to-string": "6.8.4"
