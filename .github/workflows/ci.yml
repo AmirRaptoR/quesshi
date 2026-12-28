@@ -2,12 +2,14 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
 
 jobs:
   check:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -47,6 +49,7 @@ jobs:
           path: quality-report.json
 
   e2e:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -67,6 +70,7 @@ jobs:
           if-no-files-found: ignore
 
   image:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -75,3 +79,34 @@ jobs:
         with:
           context: .
           push: false
+
+  quick:
+    name: Quick checks
+    # Conveyor's pushes get these only; its CI gate adds the run-ci label to start the full CI.
+    if: github.event_name == 'pull_request' && github.event.action != 'labeled' && startsWith(github.head_ref, 'conveyor/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run build
+
+  gate:
+    # The one required check. It has this name only when the full CI was asked for, so a run without it cannot pass it.
+    name: ${{ (github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))) && 'CI gate' || 'CI gate (not requested)' }}
+    needs: [check, e2e, image]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job of the full CI
+        if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
