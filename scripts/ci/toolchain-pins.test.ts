@@ -17,13 +17,13 @@ const lock = text("bun.lock");
 describe("Bun pin", () => {
   test("AC-1.1 every setup-bun step in ci.yml pins 1.5.0", () => {
     const found = setupBun(workflow("ci.yml"));
-    expect(found).toHaveLength(2);
+    expect(found).toHaveLength(3);
     for (const s of found) expect(s.with!["bun-version"]).toBe("1.5.0");
   });
   test("AC-1.2 ci.yml has no stale Bun version", () => {
     const raw = text(".github/workflows/ci.yml");
     expect(raw).not.toContain("1.4.2");
-    expect(raw.match(/bun-version: 1\.5\.0/g)).toHaveLength(2);
+    expect(raw.match(/bun-version: 1\.5\.0/g)).toHaveLength(3);
   });
   test("AC-3.1 Dockerfile builds from Bun 1.5.0 images", () => {
     const raw = text("Dockerfile");
