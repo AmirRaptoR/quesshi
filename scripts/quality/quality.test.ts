@@ -170,16 +170,16 @@ describe("report contract", () => {
 
   test("AC-2.4 the base total drives a total-coverage violation", () => {
     const { repo, base } = makeRepo(OK);
-    write(repo, { "coverage/lcov.info": lcov("server/core/ok.ts", { 1: 1 }, { lf: 20, lh: 17 }) });
+    write(repo, { "coverage/lcov.info": lcov("server/core/ok.ts", { 1: 1 }, { lf: 20, lh: 15 }) });
     const a = run(repo, ["--base", base, "--base-total", "90"]);
     expect(a.code).not.toBe(0);
     const v = entry(a.report, "coverage").violations;
     expect(v).toHaveLength(1);
     expect(v[0].file).toBe("coverage/lcov.info");
     expect(v[0].line).toBeUndefined();
-    expect(v[0].message).toContain("85");
+    expect(v[0].message).toContain("75");
     expect(v[0].message).toContain("90");
-    const b = run(repo, ["--base", base, "--base-total", "85"]);
+    const b = run(repo, ["--base", base, "--base-total", "75"]);
     expect(b.code).toBe(0);
     expect(entry(b.report, "coverage").status).toBe("pass");
     const c = run(repo, ["--base", base]);
