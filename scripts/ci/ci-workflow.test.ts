@@ -29,6 +29,9 @@ const quality = steps[qualityIdx];
 // The e2e and image jobs as they are on main; this item must not change them.
 const UNCHANGED_JOBS = {"e2e": {"runs-on": "ubuntu-latest", "timeout-minutes": 20, "steps": [{"uses": "actions/checkout@v7"}, {"uses": "oven-sh/setup-bun@v2", "with": {"bun-version": "1.5.0"}}, {"run": "bun install --frozen-lockfile"}, {"run": "bunx playwright install --with-deps chromium"}, {"run": "bun run e2e"}, {"uses": "actions/upload-artifact@v7", "if": "failure()", "with": {"name": "e2e-traces-and-screenshots", "path": "test-results/\nplaywright-report/\n", "if-no-files-found": "ignore"}}]}, "image": {"runs-on": "ubuntu-latest", "timeout-minutes": 15, "steps": [{"uses": "actions/checkout@v7"}, {"uses": "docker/build-push-action@v7", "with": {"context": ".", "push": false}}]}};
 
+/** The full CI: every run except a push to a Conveyor branch, which gets the quick checks until run-ci is added. */
+const FULL_CI = "github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))";
+
 describe("CI check job: test and build", () => {
   test("AC-1.1 runs the whole suite once, writing LCOV", () => {
     expect(testSteps).toHaveLength(1);
@@ -49,11 +52,15 @@ describe("CI check job: test and build", () => {
 
   test("AC-1.3 keeps the workflow, trigger and jobs", () => {
     expect(wf.name).toBe("CI");
-    expect(wf.on).toEqual({ pull_request: null });
-    expect(Object.keys(wf.jobs)).toEqual(["check", "e2e", "image"]);
+    expect(wf.on).toEqual({ pull_request: { types: ["opened", "synchronize", "reopened", "labeled"] } });
+    expect(Object.keys(wf.jobs)).toEqual(["check", "e2e", "image", "quick", "gate"]);
+    expect(wf.jobs.gate.needs).toEqual(["check", "e2e", "image"]);
+    for (const name of wf.jobs.gate.needs) expect(wf.jobs[name].if).toBe(FULL_CI);
     expect(wf.jobs.check["runs-on"]).toBe("ubuntu-latest");
     expect(steps.find((s) => s.uses?.startsWith("oven-sh/setup-bun"))?.with["bun-version"]).toBe("1.5.0");
-    expect({ e2e: wf.jobs.e2e, image: wf.jobs.image }).toEqual(UNCHANGED_JOBS);
+    const { if: e2eWhen, ...e2e } = wf.jobs.e2e;
+    const { if: imageWhen, ...image } = wf.jobs.image;
+    expect({ e2e, image }).toEqual(UNCHANGED_JOBS);
   });
 });
 
