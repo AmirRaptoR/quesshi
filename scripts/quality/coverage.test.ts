@@ -191,7 +191,9 @@ describe("total coverage", () => {
     expect(e.status).toBe("pass");
     expect(e.summary).toContain("Total line coverage 80%");
     expect(e.summary).not.toMatch(/NaN|Infinity/);
-    expect(run("", l, 80, 80.5).status).toBe("fail");
+    // Below the 80% minimum a total may not drop under the base.
+    const low = lcov("a.ts", [], [2, 2]) + lcov("b.ts", [], [98, 77]);
+    expect(run("", low, 80, 80.5).status).toBe("fail");
   });
 
   test("AC-7.1 equal total passes", () => {

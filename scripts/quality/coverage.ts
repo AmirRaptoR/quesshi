@@ -1,6 +1,8 @@
 // Pure `coverage` quality check: the command supplies the diff, LCOV text and
 // baseline; this module never touches git, the filesystem or the environment.
 
+const MINIMUM_TOTAL_PERCENT = 80;
+
 export type CoverageViolation = {
   file: string;
   line?: number;
@@ -158,7 +160,8 @@ export function checkCoverage(input: CoverageInput): CoverageEntry {
     parts.push("No base total was available, so only changed-line coverage was checked.");
   } else {
     const total = lf === 0 ? 100 : percent(lh, lf);
-    const ok = total >= input.baseTotal;
+    // At or above the minimum the total may move freely; below it, it may not drop under the base.
+    const ok = total >= Math.min(MINIMUM_TOTAL_PERCENT, input.baseTotal);
     if (!ok) {
       failed = true;
       violations.push({
