@@ -29,10 +29,10 @@ jobs:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun test ./server ./client ./features ./tests ./scripts --coverage --coverage-reporter=lcov
+      - run: bun run typecheck
       - uses: Abaniumbay/quality-gate@v1.1.0
         with:
           base: ${{ github.event.before }}
-      - run: bun run typecheck
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
       - uses: actions/upload-artifact@v7
