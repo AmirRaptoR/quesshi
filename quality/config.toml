@@ -1,0 +1,22 @@
+# Limits of the shared quality gate (Abaniumbay/quality-gate): complexity, coverage, architecture and suppressions.
+version = 1
+base = "origin/main"
+
+[limits]
+cyclomatic-complexity = 15
+function-lines = 80
+parameters = 6
+changed-line-coverage = 80
+total-coverage = 80
+total-coverage-drop = 0
+
+[[coverage]]
+name = "app"
+report = "coverage/lcov.info"
+format = "lcov"
+include = ["**/*.{ts,tsx,js,jsx}"]
+
+[[architecture]]
+name = "layers"
+command = ["bun", "scripts/architecture.ts"]
+format = "lines"
