@@ -47,10 +47,6 @@ describe("package pins", () => {
     expect(packages["@playwright/test"]![2].dependencies.playwright).toBe("1.66.1");
     expect(packages["playwright"]![0]).toBe("playwright@1.66.1");
   });
-  test("AC-5.1 requirements.txt pins lizard==1.26.2", () => {
-    const lines = text("scripts/quality/requirements.txt").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-    expect(lines).toEqual(["lizard==1.26.2"]);
-  });
   test("AC-6.1 every dependency is exact and matches the lockfile", () => {
     const ws = workspace();
     for (const kind of ["dependencies", "devDependencies"] as const) {
@@ -69,6 +65,7 @@ describe("action majors", () => {
     "actions/upload-artifact": "v7",
     "docker/login-action": "v4",
     "docker/build-push-action": "v7",
+    "Abaniumbay/quality-gate": "v1.1.0",
   };
   test("AC-7.1 every uses: is the expected major tag", () => {
     const uses = ["ci.yml", "release.yml"].flatMap((f) => usesOf(workflow(f)));

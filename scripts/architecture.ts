@@ -1,3 +1,5 @@
+// The import boundaries of AGENTS.md, read by the shared quality gate with format = "lines".
+// Prints `path:line: message` per violation and exits non-zero when there is one or the graph is empty.
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -8,18 +10,7 @@ export interface ArchitectureViolation {
   file: string;
   /** 1-based line of the import, when it could be found in the file. */
   line?: number;
-  /** Name of the violated rule. */
-  rule: string;
-  /** What the rule forbids. */
-  description: string;
-}
-
-export interface ArchitectureEntry {
-  id: "architecture";
-  title: string;
-  status: "pass" | "fail";
-  summary: string;
-  violations: ArchitectureViolation[];
+  message: string;
 }
 
 const PRODUCTION = "^(server|client|features)/";
@@ -57,8 +48,6 @@ const RULES: IForbiddenRuleType[] = [
   },
 ];
 
-const failed = (summary: string): ArchitectureEntry => ({ id: "architecture", title: "Architecture", status: "fail", summary, violations: [] });
-
 /** The 1-based line of the first import or export that names the specifier. */
 async function lineOf(root: string, file: string, specifier: string): Promise<number | undefined> {
   const text = await readFile(path.join(root, file), "utf8").catch(() => null);
@@ -68,8 +57,8 @@ async function lineOf(root: string, file: string, specifier: string): Promise<nu
   return index < 0 ? undefined : index + 1;
 }
 
-/** Reports imports that cross the layer boundaries, using the real dependency graph of server/, client/ and features/. */
-export async function checkArchitecture(root: string): Promise<ArchitectureEntry> {
+/** Reports imports that cross the layer boundaries, using the real dependency graph of server/, client/ and features/. Throws when nothing could be analysed. */
+export async function checkArchitecture(root: string): Promise<ArchitectureViolation[]> {
   const result = await cruise(
     ["server", "client", "features"].filter((dir) => existsSync(path.join(root, dir))),
     {
@@ -82,29 +71,30 @@ export async function checkArchitecture(root: string): Promise<ArchitectureEntry
     },
   );
   const output = result.output;
-  if (typeof output === "string") return failed("The dependency graph could not be read.");
+  if (typeof output === "string") throw new Error("The dependency graph could not be read.");
   const analysed = output.modules.filter((module) => /\.tsx?$/.test(module.source) && !module.couldNotResolve).length;
-  if (analysed === 0) return failed("No production module was analysed: the TypeScript transpiler is unavailable or server/, client/ and features/ are empty.");
+  if (analysed === 0) throw new Error("No production module was analysed: the TypeScript transpiler is unavailable or server/, client/ and features/ are empty.");
 
   const violations: ArchitectureViolation[] = [];
   for (const module of output.modules) {
     for (const dependency of module.dependencies) {
       for (const rule of dependency.rules ?? []) {
         const definition = RULES.find((candidate) => candidate.name === rule.name);
-        violations.push({
-          file: module.source,
-          ...(await lineOf(root, module.source, dependency.module).then((line) => (line === undefined ? {} : { line }))),
-          rule: rule.name,
-          description: definition?.comment ?? rule.name,
-        });
+        const line = await lineOf(root, module.source, dependency.module);
+        violations.push({ file: module.source, ...(line === undefined ? {} : { line }), message: `${rule.name}: ${definition?.comment ?? rule.name}` });
       }
     }
   }
-  violations.sort((a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0));
-  const status = violations.length === 0 ? "pass" : "fail";
-  const summary =
-    status === "pass"
-      ? `No forbidden imports in ${analysed} production modules.`
-      : `${violations.length} forbidden import${violations.length === 1 ? "" : "s"} in ${analysed} production modules.`;
-  return { id: "architecture", title: "Architecture", status, summary, violations };
+  return violations.sort((a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0));
+}
+
+if (import.meta.main) {
+  try {
+    const violations = await checkArchitecture(process.cwd());
+    for (const v of violations) console.log(`${v.file}${v.line === undefined ? "" : `:${v.line}`}: ${v.message}`);
+    process.exit(violations.length === 0 ? 0 : 1);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
+  }
 }

@@ -14,7 +14,6 @@ model and [docs/operations.md](docs/operations.md) for running it.
 | --- | --- |
 | Tests and typecheck (what CI runs) | `bun run check` |
 | One test file | `bun test server/core/rooms.test.ts` |
-| Quality checks (complexity, coverage, architecture, suppressions) | `bun run quality [--base origin/main] [--lcov coverage/lcov.info] [--base-total <percent>]` |
 | Browser tests (first `bunx playwright install chromium`) | `bun run e2e` (one spec: `bun run e2e e2e/phone.spec.ts`) |
 | Build the client | `bun run build` |
 | Run locally | `QUESSHI_SECRET=dev bun run dev` |
@@ -22,7 +21,10 @@ model and [docs/operations.md](docs/operations.md) for running it.
 
 `bun run check` must pass before you push.
 
-`bun run quality` must also be run before you push. It does not run the tests: first produce the LCOV report with `bun test --coverage --coverage-reporter=lcov` (writes `coverage/lcov.info`), then run it with a base revision (`--base`, default `origin/main`). It writes `quality-report.json` in the repository root and exits nonzero when any check fails. Its limits live in `scripts/quality/limits.json`; it needs `lizard` (`pip install -r scripts/quality/requirements.txt`).
+The quality limits live in `quality/config.toml`. The shared `Abaniumbay/quality-gate` action runs
+the complexity, coverage, architecture and suppressions checks in CI and in the Release workflow and
+publishes `quality-report.json`. The architecture check runs `bun scripts/architecture.ts`. To
+run the checks locally, see the action's README.
 
 ## Layout
 
