@@ -65,12 +65,28 @@ describe("action majors", () => {
     "actions/upload-artifact": "v7",
     "docker/login-action": "v4",
     "docker/build-push-action": "v7",
-    "Abaniumbay/quality-gate": "v1.1.0",
+    "Abaniumbay/quality-gate": "latest",
   };
-  test("AC-7.1 every uses: is the expected major tag", () => {
+  test("AC-7.1 every uses: is the expected major tag (the gate follows latest)", () => {
     const uses = ["ci.yml", "release.yml"].flatMap((f) => usesOf(workflow(f)));
     expect(uses.length).toBeGreaterThan(0);
     const allowed = Object.entries(EXPECTED).map(([n, v]) => `${n}@${v}`);
     for (const u of uses) expect(allowed).toContain(u);
+  });
+
+  test("AC-2.1 the gate line says following latest is intended", () => {
+    for (const f of ["ci.yml", "release.yml"]) {
+      const lines = text(`.github/workflows/${f}`).split("\n");
+      const idx = lines.filter((l) => l.includes("Abaniumbay/quality-gate@latest"));
+      expect(idx).toHaveLength(1);
+      const at = lines.findIndex((l) => l.includes("Abaniumbay/quality-gate@latest"));
+      const inline = lines[at]!.includes(" #") ? lines[at]!.slice(lines[at]!.indexOf(" #")) : "";
+      let above = "";
+      for (let i = at - 1; i >= 0 && lines[i]!.trim().startsWith("#"); i--) above = lines[i]! + "\n" + above;
+      const comment = inline + above;
+      expect(comment).toMatch(/latest|newest/i);
+      expect(comment).toMatch(/tag/i);
+      expect(comment).toContain("@v2.0.1");
+    }
   });
 });

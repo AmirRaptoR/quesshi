@@ -13,7 +13,7 @@ const indexOf = (pred: (s: any) => boolean): number => {
 };
 const runs = (s: any, needle: string): boolean => typeof s.run === "string" && s.run.includes(needle);
 const uploads = (name: string) => (s: any) => String(s.uses).startsWith("actions/upload-artifact@") && s.with?.name === name;
-const GATE = "Abaniumbay/quality-gate@v1.1.0";
+const GATE = "Abaniumbay/quality-gate@latest";
 
 /** Every command a step runs, with `bun run <script>` expanded through package.json. */
 function commands(step: any): string[] {
@@ -71,7 +71,7 @@ describe("AC-1 one coverage test run", () => {
 });
 
 describe("AC-5 shared quality gate", () => {
-  test("AC-5.1 runs the pinned action once, after the tests and before any image, tag or deploy step", () => {
+  test("AC-5.1 follows the latest release, runs once, after the tests and before any image, tag or deploy step", () => {
     expect(steps.filter((s) => String(s.uses).startsWith("Abaniumbay/quality-gate"))).toHaveLength(1);
     expect(gateIdx()).toBeGreaterThan(testIdx());
     for (const i of imageSteps()) expect(gateIdx()).toBeLessThan(i);

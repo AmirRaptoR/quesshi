@@ -13,6 +13,7 @@ const NEEDLES = [
   "limits" + ".json",
   "scripts/ci/" + "baseline.ts",
   "coverage-" + "baseline",
+  "quality-gate@" + "v1.1.0",
 ];
 
 describe("the in-repo quality tooling is gone", () => {
