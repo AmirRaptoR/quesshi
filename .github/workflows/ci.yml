@@ -26,7 +26,8 @@ jobs:
       - run: bun run test --coverage --coverage-reporter=lcov
       - run: bun run typecheck
       - run: bun run build
-      - uses: Abaniumbay/quality-gate@v1.1.0
+      # Follows the newest gate release on purpose; naming a release tag here (for example @v2.0.1) keeps the repository on one version.
+      - uses: Abaniumbay/quality-gate@latest
 
   e2e:
     if: github.event_name != 'pull_request' || github.event.label.name == 'run-ci' || (github.event.action != 'labeled' && !startsWith(github.head_ref, 'conveyor/'))

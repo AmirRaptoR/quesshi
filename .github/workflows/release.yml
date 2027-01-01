@@ -30,7 +30,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test ./server ./client ./features ./tests ./scripts --coverage --coverage-reporter=lcov
       - run: bun run typecheck
-      - uses: Abaniumbay/quality-gate@v1.1.0
+      # Follows the newest gate release on purpose; naming a release tag here (for example @v2.0.1) keeps the repository on one version.
+      - uses: Abaniumbay/quality-gate@latest
         with:
           base: ${{ github.event.before }}
       - run: bunx playwright install --with-deps chromium

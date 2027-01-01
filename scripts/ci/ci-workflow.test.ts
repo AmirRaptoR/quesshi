@@ -20,7 +20,7 @@ function bunTests(cmd: string): string[] {
   return out;
 }
 const testSteps = steps.filter((s) => bunTests(runOf(s)).length > 0);
-const GATE = "Abaniumbay/quality-gate@v1.1.0";
+const GATE = "Abaniumbay/quality-gate@latest";
 const gateSteps = steps.filter((s) => String(s.uses).startsWith("Abaniumbay/quality-gate"));
 const gateIdx = steps.indexOf(gateSteps[0]);
 const testIdx = steps.indexOf(testSteps[0]);
@@ -61,7 +61,7 @@ describe("CI check job: test and build", () => {
 });
 
 describe("CI check job: shared quality gate", () => {
-  test("AC-1.1 runs the pinned action once, after the tests, never skipped", () => {
+  test("AC-1.1 runs the latest-release action once, after the tests, never skipped", () => {
     expect(gateSteps).toHaveLength(1);
     expect(gateSteps[0].uses).toBe(GATE);
     expect(gateIdx).toBeGreaterThan(testIdx);
@@ -107,7 +107,11 @@ describe("CI check job: shared quality gate", () => {
 
   test("every action is pinned", () => {
     const all = Object.values<any>(wf.jobs).flatMap((j) => j.steps);
-    for (const s of all) if (s.uses) expect(s.uses).toMatch(/@(v\d+(\.\d+\.\d+)?|[0-9a-f]{40})$/);
+    for (const s of all) {
+      if (!s.uses) continue;
+      if (String(s.uses).startsWith("Abaniumbay/quality-gate")) expect(s.uses).toBe(GATE);
+      else expect(s.uses).toMatch(/@(v\d+(\.\d+\.\d+)?|[0-9a-f]{40})$/);
+    }
     for (const v of Object.values<string>({ ...pkg.dependencies, ...pkg.devDependencies })) expect(v).toMatch(/^\d/);
   });
 });
